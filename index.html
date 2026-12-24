@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GrabCalc-TH — คำนวณความคุ้มค่างานแกร๊บ</title>
+  <meta name="description" content="เครื่องคำนวณความคุ้มค่ารับงานแกร๊บแบบเร่งด่วน ดูรายได้ต่อชั่วโมง ต่อกิโลเมตร กำไรสุทธิ และตารางเกณฑ์ขั้นต่ำ 5–100 กม.">
+  <meta name="theme-color" content="#00b14f">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem('grabcalc_color_scheme');
+      if (savedScheme === 'light' || savedScheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {}
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f2f5f7, #0b1115);
+      --surface: light-dark(#ffffff, #131c22);
+      --surface-subtle: light-dark(#f7f9fb, #1a262e);
+      --border: light-dark(#dce3e9, #263540);
+      --border-strong: light-dark(#bcc8d2, #384d5c);
+      --text: light-dark(#0f1c24, #eef4f7);
+      --text-muted: light-dark(#526675, #94a9b8);
+      --accent: #00b14f;
+      --accent-dark: #008c3e;
+      --accent-soft: light-dark(#e7f8ee, #0d2c1c);
+      --good-bg: #15803d;
+      --good-bg-2: #16a34a;
+      --bad-bg: #b91c1c;
+      --bad-bg-2: #dc2626;
+      --focus-ring: light-dark(#0077cc, #38bdf8);
+      --shadow: light-dark(0 1px 3px rgba(15, 28, 36, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35));
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Sarabun", "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-inline-size: 460px;
+      margin-inline: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+
+    .brand-icon {
+      inline-size: 32px;
+      block-size: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00b14f, #008a3d);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 177, 79, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-inline-start: 4px;
+      vertical-align: middle;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .brand-tag {
+      color: #4ade80;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .brand-tag {
+        color: #4ade80;
+      }
+    }
+
+    .theme-btn {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      min-block-size: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.97);
+    }
+
+    .theme-btn .label-light {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .label-dark {
+      display: none;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-btn .label-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .label-dark {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-btn .label-light {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+    }
+
+    /* Focus rings */
+    :where(button, input, summary, [tabindex="0"]):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Card base */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    /* Verdict Banner */
+    .verdict {
+      border-radius: var(--radius-lg);
+      padding: 16px 14px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transition: background 0.2s ease;
+      min-block-size: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .verdict[data-state="good"] {
+      background: linear-gradient(180deg, var(--good-bg-2), var(--good-bg));
+    }
+
+    .verdict[data-state="bad"] {
+      background: linear-gradient(180deg, var(--bad-bg-2), var(--bad-bg));
+    }
+
+    .verdict[data-state="idle"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px dashed var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .verdict-title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .verdict-metrics {
+      font-size: 1.45rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .verdict-sub {
+      font-size: 0.92rem;
+      font-weight: 500;
+      opacity: 0.95;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verdict[data-state="idle"] .verdict-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .verdict[data-state="idle"] .verdict-sub {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .quick-samples {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-block-start: 8px;
+    }
+
+    .sample-chip {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      min-block-size: 36px;
+    }
+
+    .sample-chip:hover {
+      border-color: var(--accent);
+    }
+
+    /* Threshold card */
+    .threshold-card {
+      padding: 11px 14px;
+      text-align: center;
+    }
+
+    .threshold-main {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: light-dark(#155e75, #38bdf8);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .threshold-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-block-start: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Daily progress card */
+    .progress-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-total {
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-save {
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--good-bg-2);
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-block-size: 40px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-save:hover {
+      background: var(--good-bg);
+    }
+
+    .btn-save:active {
+      transform: scale(0.97);
+    }
+
+    .btn-save:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-reset {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      min-block-size: 40px;
+      cursor: pointer;
+    }
+
+    .btn-reset[data-confirm="true"] {
+      background: var(--bad-bg);
+      color: #ffffff;
+      border-color: var(--bad-bg);
+    }
+
+    .progress-track {
+      inline-size: 100%;
+      block-size: 8px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      block-size: 100%;
+      inline-size: 0%;
+      background: linear-gradient(90deg, #00b14f, #22c55e);
+      border-radius: 999px;
+      transition: inline-size 0.25s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trip-log-toggle {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: light-dark(#0369a1, #38bdf8);
+      background: none;
+      border: none;
+      padding: 4px 0;
+      cursor: pointer;
+      text-align: start;
+      align-self: flex-start;
+    }
+
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-block-start: 1px solid var(--border);
+      padding-block-start: 8px;
+      margin-block-start: 2px;
+      max-block-size: 200px;
+      overflow-y: auto;
+    }
+
+    .trip-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trip-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-inline-size: 0;
+    }
+
+    .trip-item-main {
+      font-weight: 600;
+    }
+
+    .trip-item-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .trip-del {
+      font: inherit;
+      font-size: 0.78rem;
+      color: var(--bad-bg-2);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      min-block-size: 32px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Quick Input Card */
+    .input-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .quick-input-wrap {
+      position: relative;
+      flex: 1;
+      min-inline-size: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .quick-input {
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-align: center;
+      inline-size: 100%;
+      min-block-size: 52px;
+      padding: 10px 48px 10px 14px;
+      border-radius: var(--radius-md);
+      border: 2px solid light-dark(#3b82f6, #38bdf8);
+      background: var(--surface);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-input::placeholder {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .mic-btn {
+      position: absolute;
+      inset-inline-end: 6px;
+      inline-size: 40px;
+      block-size: 40px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .mic-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .mic-btn[aria-pressed="true"] {
+      background: var(--bad-bg-2);
+      color: #ffffff;
+    }
+
+    .clear-btn {
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0 16px;
+      min-block-size: 52px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .clear-btn:active {
+      transform: scale(0.97);
+    }
+
+    .voice-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-block-start: -4px;
+    }
+
+    .voice-status:empty {
+      display: none;
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .field-box label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .field-box input {
+      font: inherit;
+      font-size: 1.45rem;
+      font-weight: 700;
+      text-align: center;
+      inline-size: 100%;
+      min-block-size: 40px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-box input:focus {
+      outline: none;
+    }
+
+    .field-box:focus-within {
+      border-color: var(--focus-ring);
+      background: var(--surface);
+    }
+
+    .field-note {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    /* Native details accordions (Modern Web Guidance) */
+    details.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    details.panel > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px;
+      min-block-size: 52px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    details.panel > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chevron {
+      inline-size: 18px;
+      block-size: 18px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      transition: rotate 0.2s ease;
+    }
+
+    details.panel[open] > summary .chevron {
+      rotate: 180deg;
+    }
+
+    details.panel::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    details.panel:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      details.panel::details-content {
+        transition: block-size 0.25s ease, content-visibility 0.25s ease allow-discrete;
+      }
+    }
+
+    .panel-body {
+      padding: 0 12px 14px;
+      border-block-start: 1px solid var(--border);
+    }
+
+    /* Responsive Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: 340px;
+      margin-block-start: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table.rate-table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.rate-table caption {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 8px 10px 6px;
+      text-align: start;
+      caption-side: top;
+    }
+
+    table.rate-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: var(--surface-subtle);
+    }
+
+    table.rate-table th,
+    table.rate-table td {
+      padding: 8px 8px;
+      text-align: end;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.rate-table th:first-child,
+    table.rate-table td:first-child {
+      text-align: start;
+      font-weight: 700;
+    }
+
+    table.rate-table tbody tr {
+      cursor: pointer;
+    }
+
+    table.rate-table tbody tr:hover {
+      background: var(--surface-subtle);
+    }
+
+    table.rate-table tbody tr.is-match {
+      background: var(--accent-soft);
+    }
+
+    .col-min {
+      font-weight: 800;
+      color: light-dark(#15803d, #4ade80);
+    }
+
+    /* Settings Form */
+    .presets-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-block: 12px;
+    }
+
+    .preset-btn {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 8px;
+      min-block-size: 42px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .setting-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .setting-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .setting-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .setting-field input {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      font-weight: 600;
+      inline-size: 100%;
+      min-block-size: 46px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-chips {
+      display: flex;
+      gap: 6px;
+      margin-block-start: 4px;
+    }
+
+    .speed-chip {
+      flex: 1;
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 4px;
+      min-block-size: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .speed-chip[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: light-dark(#15803d, #4ade80);
+    }
+
+    .setting-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      inset-block-end: max(18px, env(safe-area-inset-bottom));
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      background: light-dark(#0f1c24, #eef4f7);
+      color: light-dark(#ffffff, #0f1c24);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⚡</span>
+        <div>
+          <h1>GrabCalc-TH <span class="brand-tag">วิ่งแกร๊บ</span></h1>
+        </div>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-btn">
+        <span class="label-dark">🌙 โหมดมืด</span>
+        <span class="label-light">☀️ โหมดสว่าง</span>
+      </button>
+    </header>
+
+    <!-- Verdict Banner -->
+    <section id="verdict-banner" class="verdict" data-state="idle" aria-live="polite" aria-atomic="true">
+      <div id="verdict-title" class="verdict-title">กรอกรายได้และระยะทางเพื่อเช็กงาน</div>
+      <div id="verdict-metrics" class="verdict-metrics" hidden></div>
+      <div id="verdict-sub" class="verdict-sub">พิมพ์ 2 ตัวเลขเว้นวรรค เช่น 201 15 หรือกดไมค์พูดได้เลย</div>
+      <div id="quick-samples" class="quick-samples">
+        <button type="button" class="sample-chip" data-sample="201 15">ลอง: 201 15</button>
+        <button type="button" class="sample-chip" data-sample="613 87">ลอง: 613 87</button>
+        <button type="button" class="sample-chip" data-sample="125 8 18">ลอง: 125 8 18</button>
+      </div>
+    </section>
+
+    <!-- Threshold Card -->
+    <section class="card threshold-card" aria-label="เกณฑ์ตัดสินความคุ้มค่า">
+      <div id="threshold-main" class="threshold-main">🎯 เกณฑ์ตัดสิน: ≥ ฿222/ชม.</div>
+      <div id="threshold-sub" class="threshold-sub">(เช่า ฿720 + เหลือ ฿1,500 / 10 ชม.)</div>
+    </section>
+
+    <!-- Daily Tracker Card -->
+    <section class="card progress-card" aria-label="ยอดสะสมวันนี้">
+      <div class="progress-top">
+        <div id="daily-total" class="progress-total">📊 สะสมวันนี้: ฿0 / ฿2,220</div>
+        <div class="progress-actions">
+          <button type="button" id="save-trip-btn" class="btn-save" disabled>+ บันทึกเที่ยวนี้</button>
+          <button type="button" id="reset-day-btn" class="btn-reset">รีเซ็ต</button>
+        </div>
+      </div>
+      <div class="progress-track" role="progressbar" id="progress-bar-role" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="ความคืบหน้าเป้าหมายวันนี้">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="trip-count">บันทึกแล้ว 0 เที่ยว (0%)</span>
+        <span id="remaining-target">เหลืออีก ฿2,220 ถึงเป้า</span>
+      </div>
+      <button type="button" id="toggle-trips-btn" class="trip-log-toggle" hidden aria-expanded="false">ดูรายการเที่ยววันนี้ (0) ▾</button>
+      <div id="trip-list" class="trip-list" hidden></div>
+    </section>
+
+    <!-- Fast Input Form -->
+    <section class="card input-card" aria-label="กรอกข้อมูลเที่ยวงาน">
+      <div class="quick-row">
+        <div class="quick-input-wrap">
+          <label for="quick-input" class="visually-hidden">พิมพ์รายได้ ระยะทาง และเวลารวม เว้นวรรค</label>
+          <input
+            type="text"
+            id="quick-input"
+            class="quick-input"
+            inputmode="decimal"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            placeholder="รายได้ ระยะ (เช่น 201 15)"
+          >
+          <button type="button" id="mic-btn" class="mic-btn" aria-pressed="false" aria-label="กรอกด้วยเสียงภาษาไทย" title="พูดตัวเลข เช่น สองร้อยหนึ่ง สิบห้า">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </button>
+        </div>
+        <button type="button" id="clear-btn" class="clear-btn">ล้าง</button>
+      </div>
+      <div id="voice-status" class="voice-status" role="status" aria-live="polite"></div>
+
+      <div class="fields-grid">
+        <div class="field-box">
+          <label for="income-input" id="income-label">รายได้สุทธิ (฿)</label>
+          <input type="text" id="income-input" inputmode="decimal" autocomplete="off" placeholder="0">
+          <span class="field-note" id="income-note">บาท</span>
+        </div>
+        <div class="field-box">
+          <label for="distance-input">ระยะรวม (กม.)</label>
+          <input type="text" id="distance-input" inputmode="decimal" autocomplete="off" placeholder="0">
+          <span class="field-note">รับ + ส่ง</span>
+        </div>
+        <div class="field-box">
+          <label for="minutes-input">เวลารวม (นาที)</label>
+          <input type="text" id="minutes-input" inputmode="numeric" autocomplete="off" placeholder="0">
+          <span class="field-note" id="minutes-note">ประมาณอัตโนมัติ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible 1: Reference Table -->
+    <details class="panel" id="table-panel">
+      <summary>
+        <span class="summary-left">⚡ ตารางเกณฑ์รายได้สุทธิขั้นต่ำ (5 - 100 กม.)</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </summary>
+      <div class="panel-body">
+        <div tabindex="0" role="region" aria-labelledby="rate-table-caption" class="table-wrapper">
+          <table class="rate-table">
+            <caption id="rate-table-caption">แตะแถวเพื่อลองคำนวณ • รวมเวลารอรับ-ส่งและต้นทุนต่อ กม. แล้ว</caption>
+            <thead>
+              <tr>
+                <th scope="col">ระยะ</th>
+                <th scope="col">เวลา</th>
+                <th scope="col">ต้นทุนรถ</th>
+                <th scope="col">ควรรับ ≥</th>
+                <th scope="col">฿/กม.</th>
+              </tr>
+            </thead>
+            <tbody id="rate-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- Collapsible 2: Settings -->
+    <details class="panel" id="settings-panel">
+      <summary>
+        <span class="summary-left">⚙️ ตั้งค่าเป้าหมายรายวัน &amp; ต้นทุนรถ</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </summary>
+      <div class="panel-body">
+        <div class="presets-row" role="group" aria-label="ชุดค่าตั้งต้นตามประเภทรถ">
+          <button type="button" class="preset-btn" data-preset="ev-rent">⚡ EV เช่า (฿720/วัน)</button>
+          <button type="button" class="preset-btn" data-preset="ev-own">🔋 EV ส่วนตัว</button>
+          <button type="button" class="preset-btn" data-preset="gas-car">🚗 รถน้ำมัน/แก๊ส</button>
+          <button type="button" class="preset-btn" data-preset="bike">🛵 GrabBike</button>
+        </div>
+
+        <form id="settings-form" class="settings-grid" novalidate>
+          <div class="setting-field">
+            <label for="set-rental">ค่าเช่า / คงที่ต่อวัน (฿)</label>
+            <input type="text" id="set-rental" inputmode="decimal" value="720">
+          </div>
+          <div class="setting-field">
+            <label for="set-goal">เป้ากำไรเหลือต่อวัน (฿)</label>
+            <input type="text" id="set-goal" inputmode="decimal" value="1500">
+          </div>
+          <div class="setting-field">
+            <label for="set-hours">ชั่วโมงวิ่งงาน (ชม./วัน)</label>
+            <input type="text" id="set-hours" inputmode="decimal" value="10">
+          </div>
+          <div class="setting-field">
+            <label for="set-cost-km">ต้นทุนรถต่อ กม. (฿/กม.)</label>
+            <input type="text" id="set-cost-km" inputmode="decimal" value="1.2">
+          </div>
+          <div class="setting-field">
+            <label for="set-min-km">เวลาเฉลี่ย (นาที/กม.)</label>
+            <input type="text" id="set-min-km" inputmode="decimal" value="2">
+            <div class="speed-chips" role="group" aria-label="เลือกสภาพจราจร">
+              <button type="button" class="speed-chip" data-speed="1.5" aria-pressed="false">โล่ง 1.5</button>
+              <button type="button" class="speed-chip" data-speed="2" aria-pressed="true">ปกติ 2.0</button>
+              <button type="button" class="speed-chip" data-speed="2.5" aria-pressed="false">ติด 2.5</button>
+            </div>
+          </div>
+          <div class="setting-field">
+            <label for="set-buffer">เวลารอรับ-ส่ง (นาที/เที่ยว)</label>
+            <input type="text" id="set-buffer" inputmode="numeric" value="5">
+          </div>
+          <div class="setting-field full">
+            <label for="set-gp">หักค่าคอมฯ / GP เพิ่มเติม (%) — ใส่ 0 ถ้ากรอกยอดสุทธิจากหน้าจอแกร๊บ</label>
+            <input type="text" id="set-gp" inputmode="decimal" value="0">
+            <span class="setting-hint">หน้างาน Grab ไทยส่วนใหญ่แสดงรายได้หลังหัก GP แล้ว จึงตั้งเริ่มต้นไว้ที่ 0%</span>
+          </div>
+        </form>
+      </div>
+    </details>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_SETTINGS = 'grabcalc_settings_v1';
+      const STORAGE_TRIPS = 'grabcalc_trips_v1';
+      const STORAGE_SCHEME = 'grabcalc_color_scheme';
+
+      const DEFAULT_SETTINGS = {
+        rental: 720,
+        profitGoal: 1500,
+        workHours: 10,
+        costPerKm: 1.2,
+        minPerKm: 2,
+        bufferMin: 5,
+        gpPercent: 0
+      };
+
+      const PRESETS = {
+        'ev-rent': { label: 'EV เช่า', rental: 720, profitGoal: 1500, workHours: 10, costPerKm: 1.2, minPerKm: 2, bufferMin: 5, gpPercent: 0 },
+        'ev-own':  { label: 'EV ส่วนตัว', rental: 300, profitGoal: 1500, workHours: 10, costPerKm: 1.2, minPerKm: 2, bufferMin: 5, gpPercent: 0 },
+        'gas-car': { label: 'รถน้ำมัน/แก๊ส', rental: 0, profitGoal: 1200, workHours: 10, costPerKm: 2.8, minPerKm: 2, bufferMin: 5, gpPercent: 0 },
+        'bike':    { label: 'GrabBike', rental: 0, profitGoal: 800, workHours: 8, costPerKm: 0.8, minPerKm: 1.5, bufferMin: 4, gpPercent: 0 }
+      };
+
+      const DISTANCES = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100];
+
+      const els = {
+        themeToggle: document.getElementById('theme-toggle'),
+        verdictBanner: document.getElementById('verdict-banner'),
+        verdictTitle: document.getElementById('verdict-title'),
+        verdictMetrics: document.getElementById('verdict-metrics'),
+        verdictSub: document.getElementById('verdict-sub'),
+        quickSamples: document.getElementById('quick-samples'),
+        thresholdMain: document.getElementById('threshold-main'),
+        thresholdSub: document.getElementById('threshold-sub'),
+        dailyTotal: document.getElementById('daily-total'),
+        saveTripBtn: document.getElementById('save-trip-btn'),
+        resetDayBtn: document.getElementById('reset-day-btn'),
+        progressBarRole: document.getElementById('progress-bar-role'),
+        progressFill: document.getElementById('progress-fill'),
+        tripCount: document.getElementById('trip-count'),
+        remainingTarget: document.getElementById('remaining-target'),
+        toggleTripsBtn: document.getElementById('toggle-trips-btn'),
+        tripList: document.getElementById('trip-list'),
+        quickInput: document.getElementById('quick-input'),
+        micBtn: document.getElementById('mic-btn'),
+        clearBtn: document.getElementById('clear-btn'),
+        voiceStatus: document.getElementById('voice-status'),
+        incomeLabel: document.getElementById('income-label'),
+        incomeNote: document.getElementById('income-note'),
+        incomeInput: document.getElementById('income-input'),
+        distanceInput: document.getElementById('distance-input'),
+        minutesInput: document.getElementById('minutes-input'),
+        minutesNote: document.getElementById('minutes-note'),
+        rateTableBody: document.getElementById('rate-table-body'),
+        setRental: document.getElementById('set-rental'),
+        setGoal: document.getElementById('set-goal'),
+        setHours: document.getElementById('set-hours'),
+        setCostKm: document.getElementById('set-cost-km'),
+        setMinKm: document.getElementById('set-min-km'),
+        setBuffer: document.getElementById('set-buffer'),
+        setGp: document.getElementById('set-gp'),
+        toast: document.getElementById('toast')
+      };
+
+      let settings = loadSettings();
+      let tripStore = loadTrips();
+      let manualMinutes = false;
+      let currentCalc = null;
+      let resetConfirmTimer = null;
+      let toastTimer = null;
+      let recognition = null;
+      let listening = false;
+
+      function todayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function normalizeDigits(str) {
+        const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+        return String(str || '').replace(/[๐-๙]/g, ch => String(thaiDigits.indexOf(ch)));
+      }
+
+      function parseNum(val, fallback = 0) {
+        const cleaned = normalizeDigits(val).replace(/,/g, '').trim();
+        if (!cleaned) return fallback;
+        const n = Number.parseFloat(cleaned);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
+      function fmtMoney(n) {
+        return '฿' + Math.round(n).toLocaleString('th-TH');
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS);
+          if (!raw) return { ...DEFAULT_SETTINGS };
+          const parsed = JSON.parse(raw);
+          return {
+            rental: Math.max(0, Number(parsed.rental ?? DEFAULT_SETTINGS.rental)),
+            profitGoal: Math.max(0, Number(parsed.profitGoal ?? DEFAULT_SETTINGS.profitGoal)),
+            workHours: Math.max(0.5, Number(parsed.workHours ?? DEFAULT_SETTINGS.workHours)),
+            costPerKm: Math.max(0, Number(parsed.costPerKm ?? DEFAULT_SETTINGS.costPerKm)),
+            minPerKm: Math.max(0.2, Number(parsed.minPerKm ?? DEFAULT_SETTINGS.minPerKm)),
+            bufferMin: Math.max(0, Number(parsed.bufferMin ?? DEFAULT_SETTINGS.bufferMin)),
+            gpPercent: Math.min(90, Math.max(0, Number(parsed.gpPercent ?? DEFAULT_SETTINGS.gpPercent)))
+          };
+        } catch {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+        } catch {}
+      }
+
+      function loadTrips() {
+        const today = todayKey();
+        try {
+          const raw = localStorage.getItem(STORAGE_TRIPS);
+          if (!raw) return { date: today, items: [] };
+          const parsed = JSON.parse(raw);
+          if (parsed.date !== today || !Array.isArray(parsed.items)) {
+            return { date: today, items: [] };
+          }
+          return parsed;
+        } catch {
+          return { date: today, items: [] };
+        }
+      }
+
+      function saveTrips() {
+        try {
+          localStorage.setItem(STORAGE_TRIPS, JSON.stringify(tripStore));
+        } catch {}
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+      }
+
+      // Core calculation formula (verified against DriveCalc-TH)
+      function evaluateTrip(rawIncome, distance, minutes, cfg) {
+        const dailyTarget = cfg.rental + cfg.profitGoal;
+        const targetPerHour = cfg.workHours > 0 ? dailyTarget / cfg.workHours : 0;
+        const gpFactor = 1 - (cfg.gpPercent / 100);
+        const incomeAfterGP = rawIncome * gpFactor;
+        const variableCost = distance * cfg.costPerKm;
+        const netProfit = incomeAfterGP - variableCost;
+        const effectiveMinutes = minutes + cfg.bufferMin;
+        const hours = effectiveMinutes / 60;
+        const hourlyRate = hours > 0 ? netProfit / hours : 0;
+        const perKmRate = distance > 0 ? incomeAfterGP / distance : 0;
+        const diffPerHour = Math.round(hourlyRate) - Math.round(targetPerHour);
+        const requiredNetAfterGP = targetPerHour * hours + variableCost;
+        const minRecommended = gpFactor > 0 ? Math.ceil(requiredNetAfterGP / gpFactor) : Math.ceil(requiredNetAfterGP);
+        const isWorthIt = hourlyRate >= targetPerHour;
+
+        return {
+          rawIncome,
+          incomeAfterGP,
+          distance,
+          minutes,
+          effectiveMinutes,
+          variableCost,
+          netProfit,
+          hourlyRate,
+          perKmRate,
+          targetPerHour,
+          dailyTarget,
+          diffPerHour,
+          minRecommended,
+          isWorthIt
+        };
+      }
+
+      function syncSettingsInputs() {
+        els.setRental.value = settings.rental;
+        els.setGoal.value = settings.profitGoal;
+        els.setHours.value = settings.workHours;
+        els.setCostKm.value = settings.costPerKm;
+        els.setMinKm.value = settings.minPerKm;
+        els.setBuffer.value = settings.bufferMin;
+        els.setGp.value = settings.gpPercent;
+
+        document.querySelectorAll('.speed-chip').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(Number(btn.dataset.speed) === Number(settings.minPerKm)));
+        });
+
+        if (settings.gpPercent > 0) {
+          els.incomeLabel.textContent = `ยอดก่อนหัก GP (฿)`;
+          els.incomeNote.textContent = `หัก GP ${settings.gpPercent}%`;
+        } else {
+          els.incomeLabel.textContent = `รายได้สุทธิ (฿)`;
+          els.incomeNote.textContent = `บาท`;
+        }
+      }
+
+      function renderThreshold() {
+        const dailyTarget = settings.rental + settings.profitGoal;
+        const targetPerHour = settings.workHours > 0 ? dailyTarget / settings.workHours : 0;
+        els.thresholdMain.textContent = `🎯 เกณฑ์ตัดสิน: ≥ ${fmtMoney(targetPerHour)}/ชม.`;
+        const fixedLabel = settings.rental > 0 ? `เช่า ${fmtMoney(settings.rental)}` : 'รถส่วนตัว';
+        const gpSuffix = settings.gpPercent > 0 ? ` • GP ${settings.gpPercent}%` : '';
+        els.thresholdSub.textContent = `(${fixedLabel} + เหลือ ${fmtMoney(settings.profitGoal)} / ${settings.workHours} ชม.${gpSuffix})`;
+      }
+
+      function renderDailyProgress() {
+        const dailyTarget = settings.rental + settings.profitGoal;
+        const totalNet = tripStore.items.reduce((sum, item) => sum + item.netProfit, 0);
+        const count = tripStore.items.length;
+        const pct = dailyTarget > 0 ? Math.round((totalNet / dailyTarget) * 100) : 0;
+        const barPct = Math.min(100, Math.max(0, pct));
+
+        els.dailyTotal.textContent = `📊 สะสมวันนี้: ${fmtMoney(totalNet)} / ${fmtMoney(dailyTarget)}`;
+        els.progressFill.style.inlineSize = `${barPct}%`;
+        els.progressBarRole.setAttribute('aria-valuenow', String(barPct));
+        els.tripCount.textContent = `บันทึกแล้ว ${count} เที่ยว (${pct}%)`;
+
+        const remain = Math.round(dailyTarget - totalNet);
+        if (remain > 0) {
+          els.remainingTarget.textContent = `เหลืออีก ${fmtMoney(remain)} ถึงเป้า`;
+        } else {
+          els.remainingTarget.textContent = `🎉 ถึงเป้าแล้ว (+${fmtMoney(Math.abs(remain))})`;
+        }
+
+        if (count > 0) {
+          els.toggleTripsBtn.hidden = false;
+          const open = els.toggleTripsBtn.getAttribute('aria-expanded') === 'true';
+          els.toggleTripsBtn.textContent = `${open ? 'ซ่อน' : 'ดู'}รายการเที่ยววันนี้ (${count}) ${open ? '▴' : '▾'}`;
+          els.tripList.hidden = !open;
+          renderTripList();
+        } else {
+          els.toggleTripsBtn.hidden = true;
+          els.toggleTripsBtn.setAttribute('aria-expanded', 'false');
+          els.tripList.hidden = true;
+          els.tripList.innerHTML = '';
+        }
+      }
+
+      function renderTripList() {
+        els.tripList.innerHTML = '';
+        for (const item of [...tripStore.items].reverse()) {
+          const row = document.createElement('div');
+          row.className = 'trip-item';
+
+          const info = document.createElement('div');
+          info.className = 'trip-item-info';
+
+          const main = document.createElement('div');
+          main.className = 'trip-item-main';
+          main.textContent = `${item.time} • เหลือ ${fmtMoney(item.netProfit)} (${fmtMoney(item.hourlyRate)}/ชม.)`;
+
+          const sub = document.createElement('div');
+          sub.className = 'trip-item-sub';
+          sub.textContent = `รับ ${fmtMoney(item.rawIncome)} • ${item.distance} กม. • ${item.minutes} นาที`;
+
+          info.append(main, sub);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'trip-del';
+          delBtn.textContent = 'ลบ';
+          delBtn.setAttribute('aria-label', `ลบเที่ยวเวลา ${item.time}`);
+          delBtn.addEventListener('click', () => {
+            tripStore.items = tripStore.items.filter(t => t.id !== item.id);
+            saveTrips();
+            renderDailyProgress();
+            showToast('ลบเที่ยวงานแล้ว');
+          });
+
+          row.append(info, delBtn);
+          els.tripList.appendChild(row);
+        }
+      }
+
+      function renderRateTable(activeDistance = 0) {
+        const dailyTarget = settings.rental + settings.profitGoal;
+        const targetPerHour = settings.workHours > 0 ? dailyTarget / settings.workHours : 0;
+        const gpFactor = 1 - (settings.gpPercent / 100);
+
+        let closestDist = null;
+        if (activeDistance > 0) {
+          let bestDiff = Infinity;
+          for (const d of DISTANCES) {
+            const diff = Math.abs(d - activeDistance);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              closestDist = d;
+            }
+          }
+        }
+
+        els.rateTableBody.innerHTML = '';
+        for (const d of DISTANCES) {
+          const estMin = Math.round(d * settings.minPerKm);
+          const effMin = estMin + settings.bufferMin;
+          const varCost = d * settings.costPerKm;
+          const reqNet = targetPerHour * (effMin / 60) + varCost;
+          const minIncome = gpFactor > 0 ? Math.ceil(reqNet / gpFactor) : Math.ceil(reqNet);
+          const perKm = minIncome / d;
+
+          const tr = document.createElement('tr');
+          if (d === closestDist) tr.classList.add('is-match');
+          tr.title = `แตะเพื่อลองคำนวณ ${minIncome} บาท ${d} กม.`;
+
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = `${d} กม.`;
+
+          const tdMin = document.createElement('td');
+          tdMin.textContent = `${estMin} น.`;
+
+          const tdCost = document.createElement('td');
+          tdCost.textContent = fmtMoney(varCost);
+
+          const tdMinIncome = document.createElement('td');
+          tdMinIncome.className = 'col-min';
+          tdMinIncome.textContent = fmtMoney(minIncome);
+
+          const tdPerKm = document.createElement('td');
+          tdPerKm.textContent = `฿${perKm.toFixed(1)}`;
+
+          tr.append(th, tdMin, tdCost, tdMinIncome, tdPerKm);
+          tr.addEventListener('click', () => {
+            manualMinutes = false;
+            els.quickInput.value = `${minIncome} ${d}`;
+            applyQuickInput();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+
+          els.rateTableBody.appendChild(tr);
+        }
+      }
+
+      function renderVerdict() {
+        const income = parseNum(els.incomeInput.value, 0);
+        const distance = parseNum(els.distanceInput.value, 0);
+        let minutes = parseNum(els.minutesInput.value, 0);
+
+        if (!manualMinutes && distance > 0) {
+          minutes = Math.round(distance * settings.minPerKm);
+          els.minutesInput.value = String(minutes);
+          els.minutesNote.textContent = `ประมาณ (${settings.minPerKm} น./กม.)`;
+        } else if (manualMinutes) {
+          els.minutesNote.textContent = 'กรอกเอง';
+        } else {
+          els.minutesNote.textContent = 'ประมาณอัตโนมัติ';
+        }
+
+        if (income <= 0 || distance <= 0) {
+          currentCalc = null;
+          els.verdictBanner.dataset.state = 'idle';
+          els.verdictTitle.textContent = 'กรอกรายได้และระยะทางเพื่อเช็กงาน';
+          els.verdictMetrics.hidden = true;
+          els.verdictSub.textContent = 'พิมพ์ 2 ตัวเลขเว้นวรรค เช่น 201 15 หรือกดไมค์พูดได้เลย';
+          els.quickSamples.hidden = false;
+          els.saveTripBtn.disabled = true;
+          renderRateTable(0);
+          return;
+        }
+
+        const calc = evaluateTrip(income, distance, Math.max(1, minutes), settings);
+        currentCalc = calc;
+
+        els.verdictBanner.dataset.state = calc.isWorthIt ? 'good' : 'bad';
+        els.verdictTitle.textContent = calc.isWorthIt ? '✓ คุ้ม' : '✕ ไม่คุ้ม';
+        els.verdictMetrics.hidden = false;
+        els.verdictMetrics.textContent = `${fmtMoney(calc.hourlyRate)}/ชม. • ฿${calc.perKmRate.toFixed(1)}/กม.`;
+        els.quickSamples.hidden = true;
+
+        if (calc.isWorthIt) {
+          const sign = calc.diffPerHour >= 0 ? '+' : '';
+          els.verdictSub.textContent = `เหลือสุทธิ ${fmtMoney(calc.netProfit)} (${sign}${fmtMoney(calc.diffPerHour)}/ชม.)`;
+        } else {
+          const shortBy = Math.max(1, Math.abs(calc.diffPerHour));
+          els.verdictSub.textContent = `เหลือสุทธิ ${fmtMoney(calc.netProfit)} (ขาด ${fmtMoney(shortBy)}/ชม.) • ควรรับ ≥ ${fmtMoney(calc.minRecommended)}`;
+        }
+
+        els.saveTripBtn.disabled = false;
+        renderRateTable(distance);
+      }
+
+      // Parse Thai spoken number words into digits (best effort for Web Speech API)
+      function thaiWordsToDigits(text) {
+        let s = normalizeDigits(text)
+          .replace(/บาท|กิโลเมตร|กิโล|กม\.?|นาที|ระยะทาง|ระยะ|รายได้|เวลา|ได้|วิ่ง/g, ' ');
+        // Replace simple Thai number sequences if browser returned words
+        const digitMap = {
+          'ศูนย์': 0, 'หนึ่ง': 1, 'เอ็ด': 1, 'สอง': 2, 'ยี่': 2, 'สาม': 3,
+          'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9
+        };
+        const unitMap = { 'สิบ': 10, 'ร้อย': 100, 'พัน': 1000 };
+        const tokens = s.split(/\s+/).filter(Boolean);
+        const result = [];
+        for (const tok of tokens) {
+          if (/^\d+(\.\d+)?$/.test(tok)) {
+            result.push(tok);
+            continue;
+          }
+          // Try parsing Thai number word token
+          const parts = tok.match(/ศูนย์|หนึ่ง|เอ็ด|สอง|ยี่|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ร้อย|พัน/g);
+          if (parts && parts.length > 0) {
+            let total = 0;
+            let current = 0;
+            for (const p of parts) {
+              if (p in digitMap) {
+                current = digitMap[p];
+              } else if (p in unitMap) {
+                const mult = unitMap[p];
+                total += (current === 0 ? 1 : current) * mult;
+                current = 0;
+              }
+            }
+            total += current;
+            if (total > 0) result.push(String(total));
+          }
+        }
+        return result.join(' ');
+      }
+
+      function applyQuickInput() {
+        const normalized = normalizeDigits(els.quickInput.value);
+        const nums = normalized.match(/\d+(?:\.\d+)?/g) || [];
+        if (nums.length === 0) {
+          els.incomeInput.value = '';
+          els.distanceInput.value = '';
+          els.minutesInput.value = '';
+          manualMinutes = false;
+        } else if (nums.length === 1) {
+          els.incomeInput.value = nums[0];
+          els.distanceInput.value = '';
+          els.minutesInput.value = '';
+          manualMinutes = false;
+        } else if (nums.length === 2) {
+          els.incomeInput.value = nums[0];
+          els.distanceInput.value = nums[1];
+          manualMinutes = false;
+        } else {
+          els.incomeInput.value = nums[0];
+          els.distanceInput.value = nums[1];
+          els.minutesInput.value = nums[2];
+          manualMinutes = true;
+        }
+        renderVerdict();
+      }
+
+      function syncQuickFromBoxes() {
+        const inc = els.incomeInput.value.trim();
+        const dist = els.distanceInput.value.trim();
+        const min = els.minutesInput.value.trim();
+        if (!inc && !dist) {
+          els.quickInput.value = '';
+        } else if (manualMinutes && min) {
+          els.quickInput.value = [inc, dist, min].filter(Boolean).join(' ');
+        } else {
+          els.quickInput.value = [inc, dist].filter(Boolean).join(' ');
+        }
+      }
+
+      // Event Listeners: Inputs
+      els.quickInput.addEventListener('input', applyQuickInput);
+
+      els.incomeInput.addEventListener('input', () => {
+        syncQuickFromBoxes();
+        renderVerdict();
+      });
+
+      els.distanceInput.addEventListener('input', () => {
+        if (!manualMinutes) {
+          const d = parseNum(els.distanceInput.value, 0);
+          els.minutesInput.value = d > 0 ? String(Math.round(d * settings.minPerKm)) : '';
+        }
+        syncQuickFromBoxes();
+        renderVerdict();
+      });
+
+      els.minutesInput.addEventListener('input', () => {
+        manualMinutes = els.minutesInput.value.trim().length > 0;
+        syncQuickFromBoxes();
+        renderVerdict();
+      });
+
+      els.clearBtn.addEventListener('click', () => {
+        els.quickInput.value = '';
+        els.incomeInput.value = '';
+        els.distanceInput.value = '';
+        els.minutesInput.value = '';
+        els.voiceStatus.textContent = '';
+        manualMinutes = false;
+        renderVerdict();
+        els.quickInput.focus();
+      });
+
+      document.querySelectorAll('.sample-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          els.quickInput.value = btn.dataset.sample;
+          applyQuickInput();
+        });
+      });
+
+      // Save Trip & Reset Day
+      els.saveTripBtn.addEventListener('click', () => {
+        if (!currentCalc) return;
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+
+        if (tripStore.date !== todayKey()) {
+          tripStore = { date: todayKey(), items: [] };
+        }
+
+        tripStore.items.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          time: `${hh}:${mm}`,
+          rawIncome: currentCalc.rawIncome,
+          distance: currentCalc.distance,
+          minutes: currentCalc.minutes,
+          netProfit: currentCalc.netProfit,
+          hourlyRate: currentCalc.hourlyRate
+        });
+
+        saveTrips();
+        renderDailyProgress();
+        showToast(`บันทึกแล้ว +${fmtMoney(currentCalc.netProfit)}`);
+      });
+
+      els.resetDayBtn.addEventListener('click', () => {
+        if (tripStore.items.length === 0) {
+          showToast('ยังไม่มีเที่ยวที่บันทึกวันนี้');
+          return;
+        }
+        if (els.resetDayBtn.dataset.confirm !== 'true') {
+          els.resetDayBtn.dataset.confirm = 'true';
+          els.resetDayBtn.textContent = 'ยืนยันรีเซ็ต?';
+          clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(() => {
+            els.resetDayBtn.dataset.confirm = 'false';
+            els.resetDayBtn.textContent = 'รีเซ็ต';
+          }, 3000);
+          return;
+        }
+        clearTimeout(resetConfirmTimer);
+        els.resetDayBtn.dataset.confirm = 'false';
+        els.resetDayBtn.textContent = 'รีเซ็ต';
+        tripStore = { date: todayKey(), items: [] };
+        saveTrips();
+        renderDailyProgress();
+        showToast('รีเซ็ตยอดสะสมวันนี้แล้ว');
+      });
+
+      els.toggleTripsBtn.addEventListener('click', () => {
+        const nextOpen = els.toggleTripsBtn.getAttribute('aria-expanded') !== 'true';
+        els.toggleTripsBtn.setAttribute('aria-expanded', String(nextOpen));
+        renderDailyProgress();
+      });
+
+      // Settings handlers
+      function handleSettingsChange() {
+        if (els.setRental.value.trim() !== '') settings.rental = Math.max(0, parseNum(els.setRental.value, settings.rental));
+        if (els.setGoal.value.trim() !== '') settings.profitGoal = Math.max(0, parseNum(els.setGoal.value, settings.profitGoal));
+        if (els.setHours.value.trim() !== '') {
+          const h = parseNum(els.setHours.value, NaN);
+          if (Number.isFinite(h) && h >= 0.5) settings.workHours = h;
+        }
+        if (els.setCostKm.value.trim() !== '') settings.costPerKm = Math.max(0, parseNum(els.setCostKm.value, settings.costPerKm));
+        if (els.setMinKm.value.trim() !== '') {
+          const m = parseNum(els.setMinKm.value, NaN);
+          if (Number.isFinite(m) && m >= 0.2) settings.minPerKm = m;
+        }
+        if (els.setBuffer.value.trim() !== '') settings.bufferMin = Math.max(0, parseNum(els.setBuffer.value, settings.bufferMin));
+        if (els.setGp.value.trim() !== '') settings.gpPercent = Math.min(90, Math.max(0, parseNum(els.setGp.value, settings.gpPercent)));
+
+        saveSettings();
+        document.querySelectorAll('.speed-chip').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(Number(btn.dataset.speed) === Number(settings.minPerKm)));
+        });
+        if (settings.gpPercent > 0) {
+          els.incomeLabel.textContent = `ยอดก่อนหัก GP (฿)`;
+          els.incomeNote.textContent = `หัก GP ${settings.gpPercent}%`;
+        } else {
+          els.incomeLabel.textContent = `รายได้สุทธิ (฿)`;
+          els.incomeNote.textContent = `บาท`;
+        }
+        renderThreshold();
+        renderDailyProgress();
+        renderVerdict();
+      }
+
+      [els.setRental, els.setGoal, els.setHours, els.setCostKm, els.setMinKm, els.setBuffer, els.setGp].forEach(input => {
+        input.addEventListener('input', handleSettingsChange);
+        input.addEventListener('blur', () => {
+          handleSettingsChange();
+          syncSettingsInputs();
+        });
+      });
+
+      document.querySelectorAll('.speed-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          els.setMinKm.value = btn.dataset.speed;
+          manualMinutes = false;
+          handleSettingsChange();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          settings = {
+            rental: preset.rental,
+            profitGoal: preset.profitGoal,
+            workHours: preset.workHours,
+            costPerKm: preset.costPerKm,
+            minPerKm: preset.minPerKm,
+            bufferMin: preset.bufferMin,
+            gpPercent: preset.gpPercent
+          };
+          manualMinutes = false;
+          saveSettings();
+          syncSettingsInputs();
+          renderThreshold();
+          renderDailyProgress();
+          renderVerdict();
+          showToast(`ใช้ชุดค่า "${preset.label}" แล้ว`);
+        });
+      });
+
+      // Theme Toggle (Modern Web Guidance: 2-state toggle reverting to system default)
+      const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+      els.themeToggle.addEventListener('click', () => {
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const systemScheme = systemDark ? 'dark' : 'light';
+        let stored = null;
+        try { stored = localStorage.getItem(STORAGE_SCHEME); } catch {}
+        const rendered = (stored === 'light' || stored === 'dark') ? stored : systemScheme;
+        const target = rendered === 'dark' ? 'light' : 'dark';
+
+        if (target === systemScheme) {
+          try { localStorage.removeItem(STORAGE_SCHEME); } catch {}
+          metaColorScheme.content = 'light dark';
+        } else {
+          try { localStorage.setItem(STORAGE_SCHEME, target); } catch {}
+          metaColorScheme.content = target;
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_SCHEME) {
+          metaColorScheme.content = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'light dark';
+        }
+      });
+
+      // Voice Input (Web Speech API - th-TH)
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      els.micBtn.addEventListener('click', () => {
+        if (!SpeechRecognition) {
+          els.voiceStatus.textContent = 'เบราว์เซอร์นี้ยังไม่รองรับการสั่งงานด้วยเสียง (แนะนำ Chrome บนมือถือ)';
+          return;
+        }
+        if (listening && recognition) {
+          recognition.stop();
+          return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.lang = 'th-TH';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          listening = true;
+          els.micBtn.setAttribute('aria-pressed', 'true');
+          els.voiceStatus.textContent = 'กำลังฟัง... พูดรายได้และระยะทาง เช่น "201 15"';
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results?.[0]?.[0]?.transcript || '';
+          const parsed = thaiWordsToDigits(transcript);
+          if (parsed) {
+            els.quickInput.value = parsed;
+            applyQuickInput();
+            els.voiceStatus.textContent = `ได้ยิน: "${transcript}" → ${parsed}`;
+          } else {
+            els.voiceStatus.textContent = `ได้ยิน "${transcript}" แต่ไม่พบตัวเลข ลองพูดใหม่อีกครั้ง`;
+          }
+        };
+
+        recognition.onerror = () => {
+          els.voiceStatus.textContent = 'ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาตรวจสอบสิทธิ์ไมค์';
+        };
+
+        recognition.onend = () => {
+          listening = false;
+          els.micBtn.setAttribute('aria-pressed', 'false');
+        };
+
+        try {
+          recognition.start();
+        } catch {
+          listening = false;
+          els.micBtn.setAttribute('aria-pressed', 'false');
+        }
+      });
+
+      // Register offline service worker when served over http/https
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Initial render
+      syncSettingsInputs();
+      renderThreshold();
+      renderDailyProgress();
+      renderVerdict();
+    })();
+  </script>
+</body>
+</html>

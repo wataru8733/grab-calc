@@ -1,0 +1,10 @@
+{
+  "name": "GrabCalc-TH คำนวณงานแกร๊บ",
+  "short_name": "GrabCalc-TH",
+  "description": "คำนวณความคุ้มค่างานแกร๊บ รายได้ต่อชั่วโมง กำไรสุทธิ และเป้าหมายรายวัน",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f5f7",
+  "theme_color": "#00b14f",
+  "lang": "th"
+}
